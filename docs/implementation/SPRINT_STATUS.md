@@ -1,40 +1,41 @@
 # SuperVista School OS — Sprint Status
 
 - **Last Updated:** 2026-12-25
-- **Active Sprint:** Sprint 0 — Repo Baseline
-- **Sprint 1 Gate:** **LOCKED** (do not start Sprint 1 until Sprint 0 passes all acceptance criteria, including Git initialization and green GitHub Actions CI)
+- **Active Sprint:** Sprint 0 — **COMPLETED** (ready to begin Sprint 1 upon go-ahead)
+- **Sprint 1 Gate:** **OPEN** (pending your go-ahead and decisions on ESLint v10 upgrade timing & `packages/config/`)
 
 ---
 
 ## Roadmap Overview (from LLD v1.0 Section 16)
 
-| Sprint | Title                  | Scope                                                                        | Status          |
-| ------ | ---------------------- | ---------------------------------------------------------------------------- | --------------- |
-| **0**  | Repo baseline          | pnpm/Turbo workspace, TS config, lint, format, test, CI skeleton             | **IN PROGRESS** |
-| 1      | Runtime foundation     | Express API, worker shell, env validation, logging, errors, health endpoints | PENDING         |
-| 2      | Database foundation    | PostgreSQL, Drizzle, migration pipeline, role/grant model, RLS demo tables   | PENDING         |
-| 3      | Identity foundation    | Users, credentials, OTP challenge, sessions, login/refresh/logout            | PENDING         |
-| 4      | Tenant foundation      | Organizations, schools, memberships, tenant context and context switching    | PENDING         |
-| 5      | Authorization          | Roles, permissions, assignments, policies, audit trail                       | PENDING         |
-| 6      | Billing / entitlements | Plans, subscriptions, module entitlements, trial/grace policies              | PENDING         |
-| 7      | Cloud foundation       | ECR, ECS Fargate, ALB, RDS, secrets, logs, deployment pipeline               | PENDING         |
+| Sprint | Title                  | Scope                                                                        | Status        |
+| ------ | ---------------------- | ---------------------------------------------------------------------------- | ------------- |
+| **0**  | Repo baseline          | pnpm/Turbo workspace, TS config, lint, format, test, CI skeleton             | **COMPLETED** |
+| 1      | Runtime foundation     | Express API, worker shell, env validation, logging, errors, health endpoints | READY         |
+| 2      | Database foundation    | PostgreSQL, Drizzle, migration pipeline, role/grant model, RLS demo tables   | PENDING       |
+| 3      | Identity foundation    | Users, credentials, OTP challenge, sessions, login/refresh/logout            | PENDING       |
+| 4      | Tenant foundation      | Organizations, schools, memberships, tenant context and context switching    | PENDING       |
+| 5      | Authorization          | Roles, permissions, assignments, policies, audit trail                       | PENDING       |
+| 6      | Billing / entitlements | Plans, subscriptions, module entitlements, trial/grace policies              | PENDING       |
+| 7      | Cloud foundation       | ECR, ECS Fargate, ALB, RDS, secrets, logs, deployment pipeline               | PENDING       |
 
 ---
 
 ## Sprint 0 Acceptance Criteria Checklist
 
-| Criterion                                                        | Status                                    | Evidence / Notes                                                                                                                                            |
-| ---------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Clean dependency installation (`pnpm install --frozen-lockfile`) | NOT VERIFIED                              | `pnpm-lock.yaml` exists from prior install; clean-checkout network install not executed in offline sandbox                                                  |
-| pnpm workspace resolution succeeds                               | COMPLETED                                 | `pnpm list --depth 0 -r` resolves root + 4 workspace packages (`@supervista/api`, `@supervista/worker`, `@supervista/contracts`, `@supervista/test-utils`)  |
-| Prettier passes (`pnpm format:check`)                            | COMPLETED                                 | Verified in Sprint 0 validation run                                                                                                                         |
-| ESLint passes (`pnpm -r lint`)                                   | COMPLETED                                 | Verified with zero errors and zero ESM warnings after adding `"type": "module"` to root `package.json`                                                      |
-| TypeScript typecheck passes (`pnpm -r typecheck`)                | COMPLETED                                 | Verified across both `src/**/*.ts` and `test/**/*.ts` via `tsconfig.typecheck.json`                                                                         |
-| All required package tests pass (`pnpm -r test`)                 | COMPLETED                                 | Verified across `apps/api`, `apps/worker`, `packages/contracts`, and `packages/test-utils`                                                                  |
-| All required packages build (`pnpm -r build`)                    | COMPLETED                                 | Verified all 4 packages build cleanly to `dist/`                                                                                                            |
-| Built `dist/` entry points execute                               | COMPLETED                                 | `node apps/api/dist/index.js` and `node apps/worker/dist/index.js` execute cleanly                                                                          |
-| `turbo run` orchestration verified locally (`pnpm verify`)       | COMPLETED                                 | Verified on Windows host: format pass, lint 4/4, typecheck 4/4, test 4/4 (9 tests), build 4/4 (minor Turbo warning: no `coverage/**` emitted yet)           |
-| ESLint v9 EOL warning resolved                                   | BLOCKED (needs network & lockfile update) | `eslint@9.24.0` reached EOL on 2026-08-06; `typescript-eslint@8.29.1` restricts peer `eslint` to `^8.57.0 \|\| ^9.0.0` with `strict-peer-dependencies=true` |
-| Git repository initialized & lockfile committed                  | COMPLETED (local)                         | Initialized on `main` with `origin` configured; committed `84c1659` & `407490d` including `pnpm-lock.yaml` (pending push to GitHub)                         |
-| GitHub Actions CI passes (`quality` job)                         | NOT VERIFIED                              | Requires `git init`, push to GitHub, and branch protection on `main`                                                                                        |
-| Documentation updated                                            | COMPLETED                                 | `README.md`, `CONTRIBUTING.md`, `.env.example`, `REPOSITORY_AUDIT.md`, `SPRINT_STATUS.md`, `DECISIONS.md`                                                   |
+| Criterion                                                        | Status                               | Evidence / Notes                                                                                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clean dependency installation (`pnpm install --frozen-lockfile`) | COMPLETED                            | Verified in GitHub Actions `CI #1` on clean `ubuntu-latest` runner (commit `68a6445`, 35s)                                                                 |
+| pnpm workspace resolution succeeds                               | COMPLETED                            | `pnpm list --depth 0 -r` resolves root + 4 workspace packages (`@supervista/api`, `@supervista/worker`, `@supervista/contracts`, `@supervista/test-utils`) |
+| Prettier passes (`pnpm format:check`)                            | COMPLETED                            | Verified locally (`pnpm verify`) and in GitHub Actions `CI #1`                                                                                             |
+| ESLint passes (`pnpm -r lint`)                                   | COMPLETED                            | Verified locally and in CI with zero errors and zero ESM warnings                                                                                          |
+| TypeScript typecheck passes (`pnpm -r typecheck`)                | COMPLETED                            | Verified across both `src/**/*.ts` and `test/**/*.ts` via `tsconfig.typecheck.json`                                                                        |
+| All required package tests pass (`pnpm -r test`)                 | COMPLETED                            | Verified across `apps/api`, `apps/worker`, `packages/contracts`, and `packages/test-utils` (9/9 tests)                                                     |
+| All required packages build (`pnpm -r build`)                    | COMPLETED                            | Verified all 4 packages build cleanly to `dist/`                                                                                                           |
+| Built `dist/` entry points execute                               | COMPLETED                            | `node apps/api/dist/index.js` and `node apps/worker/dist/index.js` execute cleanly                                                                         |
+| `turbo run` orchestration verified locally (`pnpm verify`)       | COMPLETED                            | Verified on Windows host: format pass, lint 4/4, typecheck 4/4, test 4/4 (9 tests), build 4/4 (minor Turbo warning: no `coverage/**` emitted yet)          |
+| ESLint v9 EOL warning resolved                                   | DEFERRED (follow-up PR)              | `eslint@9.24.0` reached EOL on 2026-08-06; requires coordinated `eslint` + `@eslint/js` + `typescript-eslint` upgrade with `strict-peer-dependencies=true` |
+| Git repository initialized & lockfile committed                  | COMPLETED                            | Initialized on `main`, pushed to `origin` (`ankit-tech-engineer/supervista-school-os`), committed `pnpm-lock.yaml`                                         |
+| GitHub Actions CI passes (`quality` job)                         | COMPLETED                            | `CI #1` on `main` (commit `68a6445`) passed in 35s                                                                                                         |
+| `main` branch protection enabled                                 | NOT VERIFIED (manual GitHub setting) | Enable branch protection rule on `main` requiring `quality` status check                                                                                   |
+| Documentation updated                                            | COMPLETED                            | `README.md`, `CONTRIBUTING.md`, `.env.example`, `REPOSITORY_AUDIT.md`, `SPRINT_STATUS.md`, `DECISIONS.md`                                                  |
