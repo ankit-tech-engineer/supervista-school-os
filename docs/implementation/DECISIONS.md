@@ -72,6 +72,11 @@
 - **Decision:** Leave `packages/config/` untouched and document it in `REPOSITORY_AUDIT.md`.
 - **Rationale:** Avoids silently deleting an existing directory before Sprint 1/tooling review determines whether shared config packages will live there (as suggested in LLD v1.0 Section 3).
 
+### D-009: Rename root `ci` script to `verify`
+
+- **Decision:** Rename `"ci"` script in root `package.json` to `"verify"` and update `.github/workflows/ci.yml` and docs to run `pnpm verify`.
+- **Rationale:** In pnpm 10, `pnpm ci` is a reserved built-in command (`ERR_PNPM_CI_NOT_IMPLEMENTED`), so it intercepts the script unless invoked as `pnpm run ci`. Renaming to `verify` avoids the collision locally and in GitHub Actions.
+
 ---
 
 ## 3. Open Architecture Decisions (Tracked from LLD v1.0 Section 18)

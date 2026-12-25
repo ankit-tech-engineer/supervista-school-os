@@ -14,7 +14,7 @@ corepack prepare pnpm@10.8.1 --activate
 pnpm install --frozen-lockfile
 ```
 
-> **Windows PowerShell 5.1 note:** Do not chain interactive shell commands with `&&` or `||` in PowerShell 5.1. Run commands separately or use `;`. Scripts inside `package.json` (like `pnpm ci`) run inside Node/pnpm's script shell and work cross-platform.
+> **Windows PowerShell 5.1 note:** Do not chain interactive shell commands with `&&` or `||` in PowerShell 5.1. Run commands separately or use `;`. Scripts inside `package.json` (like `pnpm verify`) run inside Node/pnpm's script shell and work cross-platform.
 
 ## Working Rules
 
@@ -40,7 +40,7 @@ pnpm build
 Or run the full pipeline:
 
 ```bash
-pnpm ci
+pnpm verify
 ```
 
 To auto-format modified files:

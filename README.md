@@ -36,10 +36,10 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm ci
+pnpm verify
 ```
 
-> **Windows PowerShell 5.1:** Run chained commands separately or separated by `;` instead of `&&`. npm/pnpm scripts such as `pnpm ci` execute inside pnpm's script shell and work cross-platform.
+> **Windows PowerShell 5.1:** Run chained commands separately or separated by `;` instead of `&&`. npm/pnpm scripts such as `pnpm verify` execute inside pnpm's script shell and work cross-platform.
 
 ## Workspace map
 
