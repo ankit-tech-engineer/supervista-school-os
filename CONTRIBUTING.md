@@ -4,15 +4,16 @@ This repository follows a strict, sprint-gated engineering workflow aligned with
 
 ## Prerequisites
 
-- **Node.js:** `22.14.0` (pinned in `.node-version`; minimum `>=22.14.0`)
-- **pnpm:** `10.8.1` (pinned in `package.json` `packageManager` and CI)
+- **Node.js:** `26.15.1` LTS (pinned in `.node-version`; minimum `>=26.0.0`)
+- **pnpm:** `12.30.1` (pinned in `package.json` `packageManager` and CI)
 - **Git**
 
 ```bash
-corepack enable
-corepack prepare pnpm@10.8.1 --activate
+npm install -g pnpm@12.30.1
 pnpm install --frozen-lockfile
 ```
+
+> **Windows note:** If an older Node.js Corepack shim (`C:\Program Files\nodejs\pnpm`) shadows global pnpm 12, disable Corepack (`corepack disable`) or upgrade Node.js to `26.15.1` LTS.
 
 > **Windows PowerShell 5.1 note:** Do not chain interactive shell commands with `&&` or `||` in PowerShell 5.1. Run commands separately or use `;`. Scripts inside `package.json` (like `pnpm verify`) run inside Node/pnpm's script shell and work cross-platform.
 

@@ -2,5 +2,9 @@ packages:
   - apps/*
   - packages/*
 
-ignoredBuiltDependencies:
-  - esbuild
+autoInstallPeers: true
+strictPeerDependencies: true
+preferFrozenLockfile: true
+
+allowBuilds:
+  esbuild: false

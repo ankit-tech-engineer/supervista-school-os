@@ -4,8 +4,8 @@ Multi-tenant school management SaaS by **SuperVista Pvt. Ltd.** This repository 
 
 ## Current baseline (Sprint 1 — Runtime Foundation)
 
-- **Node.js:** `22.14.0` pinned in `.node-version` (minimum `>=22.14.0`).
-- **pnpm:** `10.8.1` pinned in `package.json` (`packageManager`) and CI.
+- **Node.js:** `26.15.1` LTS pinned in `.node-version` (minimum `>=26.0.0`).
+- **pnpm:** `12.30.1` pinned in `package.json` (`packageManager`) and CI.
 - **Orchestration:** pnpm workspaces + Turborepo (`turbo.json`).
 - **API (`@supervista/api`):** Express 5 + TypeScript runtime with Zod env validation, `pino` JSON logging with redaction, `x-request-id` correlation IDs, `helmet` + allowlist CORS, centralized error envelope, `/api/v1/health/live` & `/api/v1/health/ready`, and graceful shutdown.
 - **Worker (`@supervista/worker`):** Standalone worker runtime shell with Zod env validation, `pino` JSON logging with redaction, heartbeat lifecycle, pluggable health checks, and bounded graceful shutdown.
@@ -15,15 +15,14 @@ Multi-tenant school management SaaS by **SuperVista Pvt. Ltd.** This repository 
 
 ## Prerequisites
 
-Install Node.js `22.14.0` (or newer compatible 22.x) and enable Corepack:
+Install Node.js `26.15.1` LTS and pnpm `12.30.1`:
 
 ```bash
-corepack enable
-corepack prepare pnpm@10.8.1 --activate
+npm install -g pnpm@12.30.1
 pnpm install --frozen-lockfile
 ```
 
-Copy `.env.example` to `.env` for local overrides (Node 22 native `--env-file-if-exists=.env` is used in `dev` scripts). Do not commit `.env` or real secrets.
+Copy `.env.example` to `.env` for local overrides (Node's native `--env-file-if-exists=.env` is used in `dev` scripts). Do not commit `.env` or real secrets.
 
 ## Local commands
 

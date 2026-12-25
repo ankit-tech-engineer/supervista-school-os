@@ -112,6 +112,11 @@
 - **Decision:** Run all available apps concurrently via `pnpm dev` (`node ./scripts/dev-all.mjs`) with explicit non-overlapping ports (`api`: `3000`, `worker`: no HTTP port, future `platform-admin-web`: `3001`, future `school-web`: `3002`), auto-skipping apps not yet created and terminating full process trees on Windows on `SIGINT`/`SIGTERM`.
 - **Rationale:** Keeps local multi-app development consistent across sprints without adding extra process-manager dependencies.
 
+### D-017: Migrate repository runtime to Node.js 26 LTS and pnpm 12
+
+- **Decision:** Pin `.node-version` to `26.15.1`, upgrade `@types/node` to `26.6.12`, set `engines.node` to `>=26.0.0`, pin `packageManager` and CI to `pnpm@12.30.1`, move workspace settings (`autoInstallPeers`, `strictPeerDependencies`, `preferFrozenLockfile`) from `.npmrc` to `pnpm-workspace.yaml`, and replace `ignoredBuiltDependencies` with `allowBuilds: { esbuild: false }`.
+- **Rationale:** Keeps the monorepo on the current supported Node LTS and pnpm 12 configuration model (`.npmrc` reserved for auth/registry settings only; `allowBuilds` replaces removed pnpm 10 build keys; Corepack is replaced by direct pnpm 12 installation).
+
 ---
 
 ## 3. Open Architecture Decisions (Tracked from LLD v1.0 Section 18)
