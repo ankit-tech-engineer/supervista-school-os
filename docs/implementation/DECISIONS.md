@@ -77,6 +77,41 @@
 - **Decision:** Rename `"ci"` script in root `package.json` to `"verify"` and update `.github/workflows/ci.yml` and docs to run `pnpm verify`.
 - **Rationale:** In pnpm 10, `pnpm ci` is a reserved built-in command (`ERR_PNPM_CI_NOT_IMPLEMENTED`), so it intercepts the script unless invoked as `pnpm run ci`. Renaming to `verify` avoids the collision locally and in GitHub Actions.
 
+### D-010: Express 5 (`5.3.0`) and Zod 4 (`4.6.7`) for Sprint 1 runtime
+
+- **Decision:** Adopt exact-pinned `express@5.3.0`, `@types/express@5.0.6`, and `zod@4.6.7` across `contracts`, `api`, and `worker`.
+- **Rationale:** Express 5 natively forwards rejected promises from async route handlers to error middleware, and Zod 4 cleanly supports strict object schemas and ISO datetime validation (`z.iso.datetime()`).
+
+### D-011: `pino` (`10.4.0`) for structured JSON logging with strict redaction
+
+- **Decision:** Use `pino` with explicit redaction paths (`[REDACTED]`) for sensitive fields (`password`, `token`, `accessToken`, `refreshToken`, `secret`, `otp`, `apiKey`, `authorization`, `cookie`, `set-cookie`) and a lightweight custom request-logging middleware.
+- **Rationale:** Avoids extra transitive dependencies (`pino-http`) while guaranteeing uniform JSON log shape, ISO timestamps, and zero logging of request bodies or auth headers.
+
+### D-012: Health probes mounted under `/api/v1/health/*`
+
+- **Decision:** Expose `GET /api/v1/health/live` and `GET /api/v1/health/ready` under the `/api/v1` base path (`LLD v1.0` Sections 10 & 10.2).
+- **Rationale:** Keeps API routing uniform and versioned; ALB target-group health checks can target `/api/v1/health/ready` directly in Sprint 7.
+
+### D-013: Node 22 native `--env-file-if-exists=.env` instead of `dotenv`
+
+- **Decision:** Use `tsx watch --env-file-if-exists=../../.env` in `dev` scripts rather than adding `dotenv`.
+- **Rationale:** Node `>=22.14.0` supports optional `.env` loading natively, keeping runtime dependencies minimal.
+
+### D-014: Fail-closed CORS default & bounded graceful shutdown
+
+- **Decision:** Empty `CORS_ORIGINS` denies cross-origin requests (`origin: false`), `x-request-id` accepts only `/^[a-zA-Z0-9._-]{1,128}$/` (otherwise replaced with `req_<uuid>`), and shutdown flips the readiness draining flag immediately before closing connections within `SHUTDOWN_TIMEOUT_MS`.
+- **Rationale:** Safe-by-default security posture and zero-downtime ECS Fargate task draining readiness.
+
+### D-015: Coordinated toolchain upgrade (zero deprecation warnings)
+
+- **Decision:** Upgrade toolchain to latest peer-compatible exact versions: `eslint@10.17.0`, `@eslint/js@10.0.1`, `typescript-eslint@8.77.0`, `globals@17.15.1`, `prettier@3.10.3`, `turbo@2.11.17`, `typescript@6.0.3`, `vitest@5.1.2`, `@types/node@22.20.8`, and `tsx@4.23.16`.
+- **Rationale:** Eliminates the `eslint@9.24.0` EOL deprecation warning. `typescript@7.1.2` is intentionally held back because `typescript-eslint@8.77.0` requires `typescript >=4.8.4 <6.1.0`, and `@types/node` stays on `22.x` to match the repository's Node 22 runtime pin (Node `26.15.1` LTS & pnpm `12.30.1` require a separate coordinated runtime/config migration).
+
+### D-016: Extensible multi-app local dev runner (`scripts/dev-all.mjs`)
+
+- **Decision:** Run all available apps concurrently via `pnpm dev` (`node ./scripts/dev-all.mjs`) with explicit non-overlapping ports (`api`: `3000`, `worker`: no HTTP port, future `platform-admin-web`: `3001`, future `school-web`: `3002`), auto-skipping apps not yet created and terminating full process trees on Windows on `SIGINT`/`SIGTERM`.
+- **Rationale:** Keeps local multi-app development consistent across sprints without adding extra process-manager dependencies.
+
 ---
 
 ## 3. Open Architecture Decisions (Tracked from LLD v1.0 Section 18)

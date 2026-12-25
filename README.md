@@ -2,15 +2,16 @@
 
 Multi-tenant school management SaaS by **SuperVista Pvt. Ltd.** This repository is the monorepo foundation for the modular-monolith backend, worker, web, and mobile ecosystem.
 
-## Sprint 0 baseline
+## Current baseline (Sprint 1 — Runtime Foundation)
 
 - **Node.js:** `22.14.0` pinned in `.node-version` (minimum `>=22.14.0`).
 - **pnpm:** `10.8.1` pinned in `package.json` (`packageManager`) and CI.
 - **Orchestration:** pnpm workspaces + Turborepo (`turbo.json`).
-- **TypeScript:** Strict mode shared through `tsconfig.base.json`; both `src/` and `test/` are typechecked via `tsconfig.typecheck.json`.
-- **Code quality:** ESLint flat config + Prettier.
-- **Testing:** Vitest across all workspace packages (`apps/api`, `apps/worker`, `packages/contracts`, `packages/test-utils`).
-- **CI:** GitHub Actions workflow (`.github/workflows/ci.yml`) runs frozen install → format check → lint → typecheck → test → build.
+- **API (`@supervista/api`):** Express 5 + TypeScript runtime with Zod env validation, `pino` JSON logging with redaction, `x-request-id` correlation IDs, `helmet` + allowlist CORS, centralized error envelope, `/api/v1/health/live` & `/api/v1/health/ready`, and graceful shutdown.
+- **Worker (`@supervista/worker`):** Standalone worker runtime shell with Zod env validation, `pino` JSON logging with redaction, heartbeat lifecycle, pluggable health checks, and bounded graceful shutdown.
+- **Contracts (`@supervista/contracts`):** Shared Zod schemas (`ApiErrorEnvelopeSchema`, `LivenessResponseSchema`, `ReadinessResponseSchema`).
+- **TypeScript & Quality:** Strict mode (`src/` + `test/`), ESLint flat config, Prettier, Vitest + Supertest.
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs frozen install → format check → lint → typecheck → test → build.
 
 ## Prerequisites
 
@@ -22,14 +23,12 @@ corepack prepare pnpm@10.8.1 --activate
 pnpm install --frozen-lockfile
 ```
 
-Commit `pnpm-lock.yaml`. CI intentionally uses `--frozen-lockfile` and fails if the lockfile is absent or out of sync.
-
-Copy `.env.example` to `.env` when runtime configuration is introduced in Sprint 1+. Do not commit `.env` or real secrets.
+Copy `.env.example` to `.env` for local overrides (Node 22 native `--env-file-if-exists=.env` is used in `dev` scripts). Do not commit `.env` or real secrets.
 
 ## Local commands
 
 ```bash
-pnpm dev
+# Quality checks & build
 pnpm format
 pnpm format:check
 pnpm lint
@@ -37,20 +36,42 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm verify
+
+# Run all available apps together on separate ports (api :3000, worker, future web apps :3001/:3002)
+pnpm dev
+
+# Run a subset of apps
+node ./scripts/dev-all.mjs api worker
+
+# Run API or Worker individually (dev watch mode)
+pnpm --filter @supervista/api dev
+pnpm --filter @supervista/worker dev
+
+# Run built outputs
+pnpm --filter @supervista/api start
+pnpm --filter @supervista/worker start
+```
+
+### Quick health check probes (with API running)
+
+```bash
+curl http://localhost:3000/api/v1/health/live
+curl http://localhost:3000/api/v1/health/ready
 ```
 
 > **Windows PowerShell 5.1:** Run chained commands separately or separated by `;` instead of `&&`. npm/pnpm scripts such as `pnpm verify` execute inside pnpm's script shell and work cross-platform.
 
 ## Workspace map
 
-- `apps/api`: Express HTTP API scaffold (runtime implemented in Sprint 1).
-- `apps/worker`: RabbitMQ worker scaffold (runtime implemented in Sprint 1).
-- `packages/contracts`: Shared transport/domain contracts and runtime type guards.
+- `apps/api`: Express 5 HTTP API runtime.
+- `apps/worker`: Worker runtime shell (RabbitMQ consumers added in later sprints).
+- `packages/contracts`: Shared Zod transport/error/health schemas and types.
 - `packages/test-utils`: Shared test helpers.
 - `packages/config`: Empty placeholder directory reserved for future shared config packages (not registered in pnpm yet).
 
 ## Documentation
 
+- [Health Probes & Error Envelope](docs/api/HEALTH_AND_ERRORS.md)
 - [Repository Audit (Sprint 0)](docs/implementation/REPOSITORY_AUDIT.md)
 - [Sprint Status & Roadmap](docs/implementation/SPRINT_STATUS.md)
 - [Architectural & Implementation Decisions](docs/implementation/DECISIONS.md)
@@ -60,7 +81,7 @@ pnpm verify
 
 ## Sprint boundaries
 
-Sprint 0 establishes repository quality gates only. Express runtime, logging, database, Drizzle ORM, RLS, authentication, tenancy, billing, entitlements, and AWS resources are deferred to later sprints as defined in `LLD v1.0`.
+Database (PostgreSQL/Drizzle/RLS), authentication, tenancy, authorization, billing/entitlements, and AWS infrastructure are deliberately deferred to Sprints 2–7 as defined in `LLD v1.0`.
 
 ## Required merge gates
 
