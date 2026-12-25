@@ -1,0 +1,33 @@
+{
+  "name": "supervista-school-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.8.1",
+  "engines": {
+    "node": ">=22.14.0",
+    "pnpm": ">=10.8.1"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "ci": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "clean": "turbo run clean && node ./scripts/clean-root.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.24.0",
+    "@types/node": "22.14.1",
+    "eslint": "9.24.0",
+    "globals": "16.0.0",
+    "prettier": "3.5.3",
+    "turbo": "2.5.0",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.29.1",
+    "vitest": "3.1.1"
+  }
+}
