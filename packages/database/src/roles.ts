@@ -6,6 +6,8 @@ export const DB_ROLES = {
 export const TENANT_SETTING_KEYS = {
   organizationId: 'app.organization_id',
   schoolId: 'app.school_id',
+  branchId: 'app.branch_id',
+  userId: 'app.user_id',
 } as const;
 
 export const RLS_DEMO_TABLES = [
@@ -20,4 +22,12 @@ export const IDENTITY_TABLES = [
   'user_credentials',
   'refresh_sessions',
   'otp_challenges',
+] as const;
+
+export const TENANCY_TABLES = [
+  'organizations',
+  'schools',
+  'branches',
+  'memberships',
+  'tenant_settings',
 ] as const;

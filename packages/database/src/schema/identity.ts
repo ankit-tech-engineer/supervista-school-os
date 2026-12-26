@@ -96,6 +96,9 @@ export const refreshSessions = pgTable(
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     revokedReason: text('revoked_reason'),
     replacedBySessionId: uuid('replaced_by_session_id'),
+    activeOrganizationId: uuid('active_organization_id'),
+    activeSchoolId: uuid('active_school_id'),
+    activeBranchId: uuid('active_branch_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

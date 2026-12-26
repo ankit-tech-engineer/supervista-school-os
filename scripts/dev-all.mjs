@@ -27,7 +27,10 @@ const SERVICE_REGISTRY = [
     color: colors.cyan,
     portEnv: 'API_PORT',
     defaultPort: '3000',
-    injectEnv: (port) => ({ API_PORT: port }),
+    injectEnv: (port) => ({
+      API_PORT: port,
+      CORS_ORIGINS: process.env['CORS_ORIGINS'] ?? 'http://localhost:3001,http://localhost:3002',
+    }),
   },
   {
     name: 'worker',

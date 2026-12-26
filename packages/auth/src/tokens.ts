@@ -12,6 +12,9 @@ export type AccessTokenConfig = {
 export type AccessTokenPayload = {
   userId: string;
   sessionId: string;
+  organizationId?: string;
+  schoolId?: string;
+  branchId?: string;
 };
 
 function encodeSecret(secret: string): Uint8Array {
@@ -28,7 +31,18 @@ export async function signAccessToken(
   const key = encodeSecret(config.secret);
   const nowSeconds = Math.floor(Date.now() / 1000);
 
-  const token = await new SignJWT({ sid: payload.sessionId })
+  const claims: Record<string, unknown> = { sid: payload.sessionId };
+  if (payload.organizationId !== undefined) {
+    claims['oid'] = payload.organizationId;
+  }
+  if (payload.schoolId !== undefined) {
+    claims['scid'] = payload.schoolId;
+  }
+  if (payload.branchId !== undefined) {
+    claims['bid'] = payload.branchId;
+  }
+
+  const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: ACCESS_TOKEN_ALGORITHM, typ: 'JWT' })
     .setSubject(payload.userId)
     .setIssuer(config.issuer)
@@ -62,5 +76,16 @@ export async function verifyAccessToken(
     throw new Error('Access token is missing a valid session claim.');
   }
 
-  return { userId, sessionId };
+  const result: AccessTokenPayload = { userId, sessionId };
+  if (typeof payload['oid'] === 'string' && payload['oid'].length > 0) {
+    result.organizationId = payload['oid'];
+  }
+  if (typeof payload['scid'] === 'string' && payload['scid'].length > 0) {
+    result.schoolId = payload['scid'];
+  }
+  if (typeof payload['bid'] === 'string' && payload['bid'].length > 0) {
+    result.branchId = payload['bid'];
+  }
+
+  return result;
 }

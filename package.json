@@ -20,6 +20,7 @@
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "db:generate": "pnpm --filter @supervista/database db:generate",
     "db:migrate": "pnpm --filter @supervista/database db:migrate",
+    "db:seed:dev": "pnpm --filter @supervista/api build && pnpm --filter @supervista/api seed:dev",
     "db:test:integration": "pnpm --filter @supervista/database test:integration",
     "contracts:openapi": "pnpm --filter @supervista/contracts build && pnpm --filter @supervista/contracts openapi:generate",
     "contracts:openapi:check": "pnpm --filter @supervista/contracts build && pnpm --filter @supervista/contracts openapi:check",

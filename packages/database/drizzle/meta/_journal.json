@@ -29,6 +29,20 @@
       "when": 1798304685142,
       "tag": "0003_identity_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798306191014,
+      "tag": "0004_furry_calypso",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798306192693,
+      "tag": "0005_tenancy_rls_and_grants",
+      "breakpoints": true
     }
   ]
 }

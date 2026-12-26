@@ -1,8 +1,8 @@
 # SuperVista School OS — Sprint Status
 
 - **Last Updated:** 2026-12-26
-- **Active Sprint:** Sprint 3 — Identity Foundation (**IN PROGRESS** — awaiting local DB integration run, manual commit/push & green GitHub Actions `quality` + `db-integration` jobs)
-- **Sprint 4 Gate:** **LOCKED** (do not start Sprint 4 until Sprint 3 passes all unit, contract, and real-PostgreSQL integration tests)
+- **Active Sprint:** Sprint 4 — Tenant Foundation + Parallel School Web UI (**IN PROGRESS** — local DB integration, dev seed, and live Chrome E2E flow passed; awaiting manual commit/push & green GitHub Actions)
+- **Sprint 5 Gate:** **LOCKED** (do not start Sprint 5 until Sprint 4 CI `quality` + `db-integration` are confirmed green)
 
 ---
 
@@ -13,25 +13,35 @@
 | 0      | Repo baseline          | pnpm/Turbo workspace, TS config, lint, format, test, CI skeleton             | **COMPLETED**   |
 | 1      | Runtime foundation     | Express API, worker shell, env validation, logging, errors, health endpoints | **COMPLETED**   |
 | 2      | Database foundation    | PostgreSQL, Drizzle, migration pipeline, role/grant model, RLS demo tables   | **COMPLETED**   |
-| **3**  | Identity foundation    | Users, credentials, OTP challenge, sessions, login/refresh/logout, OpenAPI   | **IN PROGRESS** |
-| 4      | Tenant foundation      | Organizations, schools, memberships, tenant context and context switching    | PENDING         |
+| 3      | Identity foundation    | Users, credentials, OTP challenge, sessions, login/refresh/logout, OpenAPI   | **COMPLETED**   |
+| **4**  | Tenant foundation      | Organizations, schools, branches, memberships, context switch, `school-web`  | **IN PROGRESS** |
 | 5      | Authorization          | Roles, permissions, assignments, policies, audit trail                       | PENDING         |
 | 6      | Billing / entitlements | Plans, subscriptions, module entitlements, trial/grace policies              | PENDING         |
 | 7      | Cloud foundation       | ECR, ECS Fargate, ALB, RDS, secrets, logs, deployment pipeline               | PENDING         |
 
 ---
 
-## Sprint 3 Acceptance Criteria Checklist
+## Completed Sprints Summary
 
-| Criterion                                                         | Status            | Evidence / Notes                                                                             |
-| ----------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
-| Phase A: Shared auth DTOs & error codes (`@supervista/contracts`) | COMPLETED         | `packages/contracts/src/auth.ts`, `errors.ts`                                                |
-| Phase A: OpenAPI 3.0.3 spec generated from Zod v4 + drift check   | COMPLETED         | `docs/api/openapi.json` via `z.toJSONSchema()`, `pnpm contracts:openapi:check`               |
-| Phase B: `@supervista/auth` crypto primitives                     | COMPLETED         | Argon2id (`@node-rs/argon2`), `HS256` JWT (`jose`), opaque refresh tokens, HMAC-SHA256 OTPs  |
-| Phase B: Identity DB schema & SQL migrations (`0002`, `0003`)     | COMPLETED         | `users`, `user_profiles`, `user_credentials`, `refresh_sessions`, `otp_challenges` + grants  |
-| Phase B: API identity module, `requireAuth`, rate limiter         | COMPLETED         | Dual refresh transport, anti-enumeration, lockout, family reuse revocation, redaction        |
-| Phase D: Unit & contract tests across all 6 packages              | COMPLETED         | 24/24 files, 62/62 tests passed via Turbo `pnpm verify`                                      |
-| Phase D: Real-PostgreSQL RLS + Identity integration tests         | COMPLETED (local) | `db:migrate` x2 idempotent; RLS 8/8 + Identity API 4/4 passed on Docker PG 17 (74/74 total!) |
-| Phase D: OpenAPI 3.0.3 drift check                                | COMPLETED         | `pnpm contracts:openapi:check` passed (`OpenAPI artifact is up to date.`)                    |
-| Phase E: Docs & CI updated                                        | COMPLETED         | `AUTH_AND_IDENTITY.md`, `.env.example`, `README.md`, `DECISIONS.md`, `ci.yml`                |
-| GitHub Actions `quality` + `db-integration` green                 | PENDING           | User handles manual `git add` / `git commit` / `git push`                                    |
+- **Sprint 0:** COMPLETED (`CI #1` green on `main`, commit `68a6445`).
+- **Sprint 1 & Toolchain:** COMPLETED (`CI #4` green on `main`, commit `ac5d42d`, Node 26 + pnpm 12).
+- **Sprint 2:** COMPLETED (`CI #5` green on `main`, commit `e0e130f`, 46s).
+- **Sprint 3:** COMPLETED (`CI #6` green on `main`, commit `68fb836`, 52s — 74/74 tests green locally & CI).
+
+---
+
+## Sprint 4 Acceptance Criteria Checklist
+
+| Criterion                                                            | Status    | Evidence / Notes                                                                                                                         |
+| -------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Phase A: Tenancy DTOs, error codes & OpenAPI 3.0.3 spec              | COMPLETED | `packages/contracts/src/tenancy.ts`, `docs/api/openapi.json`                                                                             |
+| Phase B: JWT optional tenant claims (`oid`, `scid`, `bid`)           | COMPLETED | `packages/auth/src/tokens.ts`                                                                                                            |
+| Phase B: Tenancy schema, composite FKs & recursion-free RLS          | COMPLETED | `0004_furry_calypso.sql`, `0005_tenancy_rls_and_grants.sql`                                                                              |
+| Phase B: API tenancy module & `requireTenantContext` middleware      | COMPLETED | `/me/context`, `/context/switch`, `/organizations/:orgId/schools/.../branches`                                                           |
+| Phase B: Next.js `apps/school-web` (`:3002`) with mock/live toggle   | COMPLETED | Login, OTP, Context Switcher, Schools & Branches views (zero Drizzle imports)                                                            |
+| Phase D: Unit, contract & Next.js build checks                       | COMPLETED | 7/7 packages lint/typecheck/build (`next build` 7 routes), `api` 11/11 files (30/30 tests) incl. `seed-dev.test.ts`                      |
+| Phase D: Safe idempotent local dev seed (`pnpm db:seed:dev`)         | COMPLETED | Refuses `NODE_ENV=production`; run twice as `supervista_app` (`created: 0` on 2nd run)                                                   |
+| Phase D: Real-PostgreSQL RLS + cross-tenant + worker isolation tests | COMPLETED | `@supervista/database` 8/8 PASS, `@supervista/api` 8/8 PASS (`tenancy.db.integration` + `identity.api.db`)                               |
+| Phase D: Live Chrome E2E UI test against real API + PostgreSQL       | COMPLETED | Login, context switch, schools/branches CRUD, sign out, OTP + `Change email/phone` fix, school-admin scoping; 0 CORS/hydration/JS errors |
+| Phase E: Docs updated                                                | COMPLETED | `TENANCY_AND_CONTEXT.md`, `.env.example`, `README.md`, `DECISIONS.md`, this file                                                         |
+| GitHub Actions `quality` + `db-integration` green                    | PENDING   | User handles manual `git add` / `git commit` / `git push`                                                                                |

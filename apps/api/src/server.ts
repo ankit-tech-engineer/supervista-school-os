@@ -13,6 +13,10 @@ import { createNoopDevOtpProvider } from './modules/identity/identity.otp-provid
 import { createDrizzleIdentityRepository } from './modules/identity/identity.repository.js';
 import { createIdentityRouter } from './modules/identity/identity.routes.js';
 import { createIdentityService } from './modules/identity/identity.service.js';
+import { createTenancyController } from './modules/tenancy/tenancy.controller.js';
+import { createDrizzleTenancyRepository } from './modules/tenancy/tenancy.repository.js';
+import { createTenancyRoutes } from './modules/tenancy/tenancy.routes.js';
+import { createTenancyService } from './modules/tenancy/tenancy.service.js';
 import { ReadinessRegistry } from './platform/http/readiness.js';
 import { createShutdownController } from './platform/http/shutdown.js';
 import { createLogger } from './platform/logging/logger.js';
@@ -55,9 +59,20 @@ function startServer(): void {
       audience: authEnv.jwtAudience,
     });
     const rateLimiter = new InMemoryRateLimiter();
+    const tenancyRepository = createDrizzleTenancyRepository(db);
+    const tenancyService = createTenancyService({
+      tenancyRepository,
+      identityRepository: repository,
+      authEnv,
+    });
+    const tenancyController = createTenancyController(tenancyService);
+    const tenancyRoutes = createTenancyRoutes({ controller: tenancyController, requireAuth });
 
     configureRoutes = (apiRouter) => {
       apiRouter.use('/auth', createIdentityRouter({ controller, requireAuth, rateLimiter }));
+      apiRouter.use('/me', tenancyRoutes.meRouter);
+      apiRouter.use('/context', tenancyRoutes.contextRouter);
+      apiRouter.use('/organizations', tenancyRoutes.organizationsRouter);
     };
 
     logger.info('api_database_and_identity_enabled');

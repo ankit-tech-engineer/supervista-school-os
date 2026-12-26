@@ -163,6 +163,26 @@
 - **Decision:** Keep `users`, `user_profiles`, `user_credentials`, `refresh_sessions`, and `otp_challenges` global (not `organization_id`-scoped) with least-privilege `supervista_app` grants and zero hash exposure, while deferring `platform_users` to separate tables in Sprint 5.
 - **Rationale:** A single user identity may belong to multiple schools/organizations (Sprint 4 memberships), while platform and school identities retain separate trust boundaries.
 
+### D-027: Recursion-free membership-discovery RLS using `app.user_id`
+
+- **Decision:** Allow read-only discovery via `withUserTransaction(db, { userId })` with `memberships_select` referencing only `user_id` / `organization_id`, and `organizations`/`schools`/`branches` `SELECT` policies checking `EXISTS` against `memberships` (zero back-reference). All writes strictly require `app.organization_id`.
+- **Rationale:** Enables `GET /api/v1/me/context` without ever giving `supervista_app` `BYPASSRLS` or risking infinite RLS policy recursion.
+
+### D-028: Server-side session context + optional JWT tenant claims on `/context/switch`
+
+- **Decision:** Store active org/school/branch on `refresh_sessions` (preserved across refresh rotation) and issue a fresh short-lived access token carrying optional `oid`/`scid`/`bid` claims when switching context. Every sensitive action still verifies active DB memberships.
+- **Rationale:** Provides fast context inspection with authoritative server-side verification and zero trust in raw client headers.
+
+### D-029: Table-level `UNIQUE` constraints for composite FK targets
+
+- **Decision:** Declare `unique('...').on(...)` (PostgreSQL `CONSTRAINT ... UNIQUE`) rather than standalone `uniqueIndex(...)` on composite FK parent columns (`schools_org_id_id_uq`, `branches_org_school_id_uq`).
+- **Rationale:** Ensures Drizzle generates parent uniqueness inside `CREATE TABLE` before `ALTER TABLE ... FOREIGN KEY`, preventing the ordering failure encountered in Sprint 2.
+
+### D-030: Next.js `apps/school-web` (`:3002`) with lightweight CSS tokens
+
+- **Decision:** Scaffold `apps/school-web` in Sprint 4 using lightweight CSS custom properties, `@supervista/contracts` runtime validation, and mock/live API toggle — deferring a full component library until the `LLD v1.0` Section 18 design-system ADR.
+- **Rationale:** Validates the API-first parallel workflow end-to-end without premature UI framework lock-in.
+
 ---
 
 ## 3. Open Architecture Decisions (Tracked from LLD v1.0 Section 18)

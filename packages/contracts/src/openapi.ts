@@ -13,6 +13,18 @@ import {
 } from './auth.js';
 import { ApiErrorEnvelopeSchema } from './errors.js';
 import { LivenessResponseSchema, ReadinessResponseSchema } from './health.js';
+import {
+  BranchesListResponseSchema,
+  BranchSummarySchema,
+  CreateBranchRequestSchema,
+  CreateSchoolRequestSchema,
+  MeContextResponseSchema,
+  OrganizationSummarySchema,
+  SchoolsListResponseSchema,
+  SchoolSummarySchema,
+  SwitchContextRequestSchema,
+  SwitchContextResponseSchema,
+} from './tenancy.js';
 
 function toOpenApiSchema(
   schema: z.ZodType,
@@ -48,16 +60,8 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     servers: [{ url: '/api/v1', description: 'Versioned REST API base path' }],
     components: {
       securitySchemes: {
-        bearerAuth: {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT',
-        },
-        refreshCookie: {
-          type: 'apiKey',
-          in: 'cookie',
-          name: 'sv_refresh_token',
-        },
+        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        refreshCookie: { type: 'apiKey', in: 'cookie', name: 'sv_refresh_token' },
       },
       schemas: {
         ApiErrorEnvelope: toOpenApiSchema(ApiErrorEnvelopeSchema),
@@ -73,6 +77,16 @@ export function buildOpenApiDocument(): Record<string, unknown> {
         OtpVerifyRequest: toOpenApiSchema(OtpVerifyRequestSchema, 'input'),
         OtpVerifyResponse: toOpenApiSchema(OtpVerifyResponseSchema),
         SessionsListResponse: toOpenApiSchema(SessionsListResponseSchema),
+        OrganizationSummary: toOpenApiSchema(OrganizationSummarySchema),
+        SchoolSummary: toOpenApiSchema(SchoolSummarySchema),
+        BranchSummary: toOpenApiSchema(BranchSummarySchema),
+        MeContextResponse: toOpenApiSchema(MeContextResponseSchema),
+        SwitchContextRequest: toOpenApiSchema(SwitchContextRequestSchema, 'input'),
+        SwitchContextResponse: toOpenApiSchema(SwitchContextResponseSchema),
+        CreateSchoolRequest: toOpenApiSchema(CreateSchoolRequestSchema, 'input'),
+        SchoolsListResponse: toOpenApiSchema(SchoolsListResponseSchema),
+        CreateBranchRequest: toOpenApiSchema(CreateBranchRequestSchema, 'input'),
+        BranchesListResponse: toOpenApiSchema(BranchesListResponseSchema),
       },
     },
     paths: {
@@ -81,10 +95,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           tags: ['Health'],
           summary: 'Liveness probe',
           responses: {
-            '200': {
-              description: 'Process is alive',
-              content: jsonContent('LivenessResponse'),
-            },
+            '200': { description: 'Process is alive', content: jsonContent('LivenessResponse') },
           },
         },
       },
@@ -93,10 +104,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           tags: ['Health'],
           summary: 'Readiness probe',
           responses: {
-            '200': {
-              description: 'Service is ready to receive traffic',
-              content: jsonContent('ReadinessResponse'),
-            },
+            '200': { description: 'Service is ready', content: jsonContent('ReadinessResponse') },
             '503': {
               description: 'Service is draining or a dependency check failed',
               content: jsonContent('ReadinessResponse'),
@@ -115,10 +123,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
               content: jsonContent('AuthTokenResponse'),
             },
             '400': { description: 'Validation error', content: jsonContent('ApiErrorEnvelope') },
-            '401': {
-              description: 'Invalid credentials',
-              content: jsonContent('ApiErrorEnvelope'),
-            },
+            '401': { description: 'Invalid credentials', content: jsonContent('ApiErrorEnvelope') },
             '429': { description: 'Rate limited', content: jsonContent('ApiErrorEnvelope') },
           },
         },
@@ -129,10 +134,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           summary: 'Rotate refresh token and issue a new access token',
           requestBody: { required: false, content: jsonContent('RefreshRequest') },
           responses: {
-            '200': {
-              description: 'Session rotated',
-              content: jsonContent('AuthTokenResponse'),
-            },
+            '200': { description: 'Session rotated', content: jsonContent('AuthTokenResponse') },
             '401': {
               description: 'Invalid or reused refresh token (entire family revoked)',
               content: jsonContent('ApiErrorEnvelope'),
@@ -157,10 +159,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           summary: 'Revoke all active sessions for the authenticated user',
           security: [{ bearerAuth: [] }],
           responses: {
-            '200': {
-              description: 'All sessions revoked',
-              content: jsonContent('LogoutResponse'),
-            },
+            '200': { description: 'All sessions revoked', content: jsonContent('LogoutResponse') },
             '401': { description: 'Unauthorized', content: jsonContent('ApiErrorEnvelope') },
           },
         },
@@ -210,6 +209,159 @@ export function buildOpenApiDocument(): Record<string, unknown> {
               content: jsonContent('ApiErrorEnvelope'),
             },
             '429': { description: 'Rate limited', content: jsonContent('ApiErrorEnvelope') },
+          },
+        },
+      },
+      '/me/context': {
+        get: {
+          tags: ['Tenancy'],
+          summary: 'Get authenticated user memberships and available tenant context',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            '200': {
+              description: 'Verified user context and accessible organizations/schools/branches',
+              content: jsonContent('MeContextResponse'),
+            },
+            '401': { description: 'Unauthorized', content: jsonContent('ApiErrorEnvelope') },
+          },
+        },
+      },
+      '/context/switch': {
+        post: {
+          tags: ['Tenancy'],
+          summary: 'Switch active organization/school/branch context (membership-verified)',
+          security: [{ bearerAuth: [] }],
+          requestBody: { required: true, content: jsonContent('SwitchContextRequest') },
+          responses: {
+            '200': {
+              description: 'Context switched and fresh access token issued',
+              content: jsonContent('SwitchContextResponse'),
+            },
+            '400': { description: 'Validation error', content: jsonContent('ApiErrorEnvelope') },
+            '401': { description: 'Unauthorized', content: jsonContent('ApiErrorEnvelope') },
+            '403': {
+              description: 'User lacks active membership for requested scope',
+              content: jsonContent('ApiErrorEnvelope'),
+            },
+          },
+        },
+      },
+      '/organizations/{orgId}': {
+        get: {
+          tags: ['Tenancy'],
+          summary: 'Get organization profile',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: 'orgId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Organization details',
+              content: jsonContent('OrganizationSummary'),
+            },
+            '401': { description: 'Unauthorized', content: jsonContent('ApiErrorEnvelope') },
+            '403': { description: 'Forbidden', content: jsonContent('ApiErrorEnvelope') },
+          },
+        },
+      },
+      '/organizations/{orgId}/schools': {
+        get: {
+          tags: ['Tenancy'],
+          summary: 'List schools accessible to the current user in an organization',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: 'orgId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Accessible schools',
+              content: jsonContent('SchoolsListResponse'),
+            },
+            '403': { description: 'Forbidden', content: jsonContent('ApiErrorEnvelope') },
+          },
+        },
+        post: {
+          tags: ['Tenancy'],
+          summary: 'Create a school under an organization (requires active org-scoped membership)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: 'orgId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          requestBody: { required: true, content: jsonContent('CreateSchoolRequest') },
+          responses: {
+            '201': { description: 'School created', content: jsonContent('SchoolSummary') },
+            '400': { description: 'Validation error', content: jsonContent('ApiErrorEnvelope') },
+            '403': { description: 'Forbidden', content: jsonContent('ApiErrorEnvelope') },
+            '409': { description: 'Duplicate code', content: jsonContent('ApiErrorEnvelope') },
+          },
+        },
+      },
+      '/organizations/{orgId}/schools/{schoolId}/branches': {
+        get: {
+          tags: ['Tenancy'],
+          summary: 'List branches accessible to the current user in a school',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: 'orgId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+            {
+              name: 'schoolId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Accessible branches',
+              content: jsonContent('BranchesListResponse'),
+            },
+            '403': { description: 'Forbidden', content: jsonContent('ApiErrorEnvelope') },
+          },
+        },
+        post: {
+          tags: ['Tenancy'],
+          summary: 'Create a branch under a school (requires org- or school-scoped membership)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: 'orgId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+            {
+              name: 'schoolId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          requestBody: { required: true, content: jsonContent('CreateBranchRequest') },
+          responses: {
+            '201': { description: 'Branch created', content: jsonContent('BranchSummary') },
+            '400': { description: 'Validation error', content: jsonContent('ApiErrorEnvelope') },
+            '403': { description: 'Forbidden', content: jsonContent('ApiErrorEnvelope') },
+            '409': { description: 'Duplicate code', content: jsonContent('ApiErrorEnvelope') },
           },
         },
       },

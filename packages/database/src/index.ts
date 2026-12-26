@@ -12,11 +12,28 @@ export {
   type MigrationDbConfig,
   type RuntimeDbConfig,
 } from './config.js';
-export { parseTenantContext, TenantContextSchema, type TenantContext } from './context.js';
+export {
+  parseTenantContext,
+  parseUserContext,
+  TenantContextSchema,
+  UserContextSchema,
+  type TenantContext,
+  type UserContext,
+} from './context.js';
 export { runMigrations } from './migrate.js';
 export { createDatabaseReadinessCheck, type DatabaseReadinessCheck } from './readiness.js';
-export { DB_ROLES, IDENTITY_TABLES, RLS_DEMO_TABLES, TENANT_SETTING_KEYS } from './roles.js';
 export {
+  DB_ROLES,
+  IDENTITY_TABLES,
+  RLS_DEMO_TABLES,
+  TENANCY_TABLES,
+  TENANT_SETTING_KEYS,
+} from './roles.js';
+export {
+  branches,
+  memberships,
+  membershipStatusEnum,
+  organizations,
   otpChallenges,
   otpChannelEnum,
   otpPurposeEnum,
@@ -24,9 +41,17 @@ export {
   rlsDemoOrganizations,
   rlsDemoRecords,
   rlsDemoSchools,
+  schools,
+  tenantScopeTypeEnum,
+  tenantSettings,
+  tenantStatusEnum,
   userCredentials,
   userProfiles,
   users,
   userStatusEnum,
 } from './schema/index.js';
-export { withTenantTransaction, type TenantTransaction } from './transaction.js';
+export {
+  withTenantTransaction,
+  withUserTransaction,
+  type TenantTransaction,
+} from './transaction.js';

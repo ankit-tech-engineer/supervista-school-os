@@ -2,7 +2,7 @@
 
 Multi-tenant school management SaaS by **SuperVista Pvt. Ltd.** This repository is the monorepo foundation for the modular-monolith backend, worker, web, and mobile ecosystem.
 
-## Current baseline (Sprint 1 — Runtime Foundation)
+## Current baseline (Sprint 4 — Tenant Foundation & School Web UI)
 
 - **Node.js:** `26.15.1` LTS pinned in `.node-version` (minimum `>=26.0.0`).
 - **pnpm:** `12.30.1` pinned in `package.json` (`packageManager`) and CI.
@@ -55,8 +55,19 @@ pnpm --filter @supervista/worker start
 # Database (local Docker Compose PostgreSQL 17, synthetic data only)
 docker compose up -d
 pnpm db:migrate
+pnpm db:seed:dev   # idempotent local dev seed; refuses to run when NODE_ENV=production
 pnpm db:test:integration
+pnpm --filter @supervista/api test:integration
 ```
+
+### Local dev seed accounts (synthetic data only)
+
+`pnpm db:seed:dev` connects using the least-privilege runtime role (`DATABASE_URL`, `supervista_app` / `NOBYPASSRLS`) and seeds `SuperVista Education Group` (`SVPS_MAIN` + branch `NORTH`, and `SVPS_WEST`):
+
+| Role scope                              | Email                       | Default password (override via `DEV_SEED_PASSWORD`) |
+| --------------------------------------- | --------------------------- | --------------------------------------------------- |
+| Organization admin (`supervista-group`) | `admin@supervista.in`       | `DemoPassword!2026`                                 |
+| School admin (`SVPS_MAIN` only)         | `schooladmin@supervista.in` | `DemoPassword!2026`                                 |
 
 ### Quick health check probes (with API running)
 
@@ -71,6 +82,7 @@ curl http://localhost:3000/api/v1/health/ready
 
 - `apps/api`: Express 5 HTTP API runtime.
 - `apps/worker`: Worker runtime shell (RabbitMQ consumers added in later sprints).
+- `apps/school-web`: Next.js App Router school workspace (port `3002`, contract-driven via `@supervista/contracts`).
 - `packages/auth`: Argon2id, JWT (`jose`), opaque refresh token, and OTP primitives.
 - `packages/database`: Drizzle ORM schema, SQL-first migrations, tenant context & RLS helpers.
 - `packages/contracts`: Shared Zod transport/error/health schemas and types.
@@ -79,6 +91,7 @@ curl http://localhost:3000/api/v1/health/ready
 
 ## Documentation
 
+- [Tenancy & Context API Contract](docs/api/TENANCY_AND_CONTEXT.md)
 - [Auth & Identity API Contract](docs/api/AUTH_AND_IDENTITY.md)
 - [OpenAPI 3.0 Specification](docs/api/openapi.json)
 - [Development Strategy (API-First, Parallel)](docs/implementation/DEVELOPMENT_STRATEGY.md)
@@ -93,7 +106,7 @@ curl http://localhost:3000/api/v1/health/ready
 
 ## Sprint boundaries
 
-Database (PostgreSQL/Drizzle/RLS), authentication, tenancy, authorization, billing/entitlements, and AWS infrastructure are deliberately deferred to Sprints 2–7 as defined in `LLD v1.0`.
+Authorization/RBAC, billing/entitlements, and AWS infrastructure are deliberately deferred to Sprints 5–7 as defined in `LLD v1.0`.
 
 ## Required merge gates
 

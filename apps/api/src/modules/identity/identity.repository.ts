@@ -224,9 +224,15 @@ export function createDrizzleIdentityRepository(db: Database): IdentityRepositor
               gt(refreshSessions.expiresAt, now),
             ),
           )
-          .returning({ id: refreshSessions.id });
+          .returning({
+            id: refreshSessions.id,
+            activeOrganizationId: refreshSessions.activeOrganizationId,
+            activeSchoolId: refreshSessions.activeSchoolId,
+            activeBranchId: refreshSessions.activeBranchId,
+          });
 
-        if (claimed.length === 0) {
+        const claimedRow = claimed[0];
+        if (claimedRow === undefined) {
           return null;
         }
 
@@ -241,6 +247,9 @@ export function createDrizzleIdentityRepository(db: Database): IdentityRepositor
             ipAddress: input.meta.ipAddress,
             expiresAt: input.expiresAt,
             lastUsedAt: now,
+            activeOrganizationId: claimedRow.activeOrganizationId,
+            activeSchoolId: claimedRow.activeSchoolId,
+            activeBranchId: claimedRow.activeBranchId,
           })
           .returning();
 
