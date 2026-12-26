@@ -9,6 +9,7 @@ Multi-tenant school management SaaS by **SuperVista Pvt. Ltd.** This repository 
 - **Orchestration:** pnpm workspaces + Turborepo (`turbo.json`).
 - **API (`@supervista/api`):** Express 5 + TypeScript runtime with Zod env validation, `pino` JSON logging with redaction, `x-request-id` correlation IDs, `helmet` + allowlist CORS, centralized error envelope, `/api/v1/health/live` & `/api/v1/health/ready`, and graceful shutdown.
 - **Worker (`@supervista/worker`):** Standalone worker runtime shell with Zod env validation, `pino` JSON logging with redaction, heartbeat lifecycle, pluggable health checks, and bounded graceful shutdown.
+- **Database (`@supervista/database`):** PostgreSQL 17 + Drizzle ORM + `pg` (`node-postgres`), SQL-first migrations, least-privilege roles (`supervista_migrator` vs `supervista_app` `NOBYPASSRLS`), transaction-local RLS (`withTenantTransaction`), and mandatory cross-tenant isolation tests.
 - **Contracts (`@supervista/contracts`):** Shared Zod schemas (`ApiErrorEnvelopeSchema`, `LivenessResponseSchema`, `ReadinessResponseSchema`).
 - **TypeScript & Quality:** Strict mode (`src/` + `test/`), ESLint flat config, Prettier, Vitest + Supertest.
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs frozen install → format check → lint → typecheck → test → build.
@@ -49,6 +50,11 @@ pnpm --filter @supervista/worker dev
 # Run built outputs
 pnpm --filter @supervista/api start
 pnpm --filter @supervista/worker start
+
+# Database (local Docker Compose PostgreSQL 17, synthetic data only)
+docker compose up -d
+pnpm db:migrate
+pnpm db:test:integration
 ```
 
 ### Quick health check probes (with API running)
@@ -64,12 +70,14 @@ curl http://localhost:3000/api/v1/health/ready
 
 - `apps/api`: Express 5 HTTP API runtime.
 - `apps/worker`: Worker runtime shell (RabbitMQ consumers added in later sprints).
+- `packages/database`: Drizzle ORM schema, SQL-first migrations, tenant context & RLS helpers.
 - `packages/contracts`: Shared Zod transport/error/health schemas and types.
 - `packages/test-utils`: Shared test helpers.
 - `packages/config`: Empty placeholder directory reserved for future shared config packages (not registered in pnpm yet).
 
 ## Documentation
 
+- [Database, RLS & Migrations Guide](docs/database/RLS_AND_MIGRATIONS.md)
 - [Health Probes & Error Envelope](docs/api/HEALTH_AND_ERRORS.md)
 - [Repository Audit (Sprint 0)](docs/implementation/REPOSITORY_AUDIT.md)
 - [Sprint Status & Roadmap](docs/implementation/SPRINT_STATUS.md)

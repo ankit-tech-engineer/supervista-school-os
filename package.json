@@ -18,6 +18,9 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "db:generate": "pnpm --filter @supervista/database db:generate",
+    "db:migrate": "pnpm --filter @supervista/database db:migrate",
+    "db:test:integration": "pnpm --filter @supervista/database test:integration",
     "clean": "turbo run clean && node ./scripts/clean-root.mjs"
   },
   "devDependencies": {

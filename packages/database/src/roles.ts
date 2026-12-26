@@ -1,0 +1,15 @@
+export const DB_ROLES = {
+  migrator: 'supervista_migrator',
+  runtime: 'supervista_app',
+} as const;
+
+export const TENANT_SETTING_KEYS = {
+  organizationId: 'app.organization_id',
+  schoolId: 'app.school_id',
+} as const;
+
+export const RLS_DEMO_TABLES = [
+  'rls_demo_organizations',
+  'rls_demo_schools',
+  'rls_demo_records',
+] as const;

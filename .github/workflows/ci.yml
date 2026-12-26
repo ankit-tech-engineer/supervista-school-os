@@ -37,3 +37,74 @@ jobs:
 
       - name: Validate
         run: pnpm verify
+
+  db-integration:
+    name: PostgreSQL migration and RLS isolation suite
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: supervista_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d supervista_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_DB: supervista_test
+      POSTGRES_USER: postgres
+      PGPASSWORD: ci_postgres_password
+      MIGRATOR_PASSWORD: ci_migrator_password
+      APP_PASSWORD: ci_app_password
+      DATABASE_MIGRATION_URL: postgresql://supervista_migrator:ci_migrator_password@127.0.0.1:5432/supervista_test
+      DATABASE_URL: postgresql://supervista_app:ci_app_password@127.0.0.1:5432/supervista_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Bootstrap least-privilege database roles
+        run: |
+          psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            -v db_name="$POSTGRES_DB" \
+            -v migrator_password="$MIGRATOR_PASSWORD" \
+            -v app_password="$APP_PASSWORD" <<'EOSQL'
+          CREATE ROLE supervista_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          CREATE ROLE supervista_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          ALTER ROLE supervista_migrator WITH PASSWORD :'migrator_password';
+          ALTER ROLE supervista_app WITH PASSWORD :'app_password';
+          GRANT CREATE ON DATABASE :"db_name" TO supervista_migrator;
+          REVOKE ALL ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE, CREATE ON SCHEMA public TO supervista_migrator;
+          GRANT USAGE ON SCHEMA public TO supervista_app;
+          EOSQL
+
+      - name: Build database package
+        run: pnpm --filter @supervista/database build
+
+      - name: Apply forward migrations (and verify idempotency)
+        run: |
+          pnpm db:migrate
+          pnpm db:migrate
+
+      - name: Run mandatory RLS isolation suite
+        run: pnpm db:test:integration

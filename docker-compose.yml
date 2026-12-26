@@ -1,0 +1,26 @@
+# Local development PostgreSQL only (synthetic data only — LLD v1.0 Section 13.3).
+# Do NOT reuse local development passwords in staging or production.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: supervista-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-supervista_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_postgres_only}
+      MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:-local_dev_migrator_only}
+      APP_PASSWORD: ${APP_PASSWORD:-local_dev_app_only}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - supervista_pgdata:/var/lib/postgresql/data
+      - ./infra/docker/postgres/00-init-roles.sh:/docker-entrypoint-initdb.d/00-init-roles.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  supervista_pgdata:

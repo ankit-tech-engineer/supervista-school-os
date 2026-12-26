@@ -117,6 +117,27 @@
 - **Decision:** Pin `.node-version` to `26.15.1`, upgrade `@types/node` to `26.6.12`, set `engines.node` to `>=26.0.0`, pin `packageManager` and CI to `pnpm@12.30.1`, move workspace settings (`autoInstallPeers`, `strictPeerDependencies`, `preferFrozenLockfile`) from `.npmrc` to `pnpm-workspace.yaml`, and replace `ignoredBuiltDependencies` with `allowBuilds: { esbuild: false }`.
 - **Rationale:** Keeps the monorepo on the current supported Node LTS and pnpm 12 configuration model (`.npmrc` reserved for auth/registry settings only; `allowBuilds` replaces removed pnpm 10 build keys; Corepack is replaced by direct pnpm 12 installation).
 
+### D-018: Use `pg` (`node-postgres`) with Drizzle ORM (`0.45.4`)
+
+- **Decision:** Adopt exact-pinned `pg@8.23.1`, `@types/pg@8.23.1`, `drizzle-orm@0.45.4`, and `drizzle-kit@0.31.11` inside `@supervista/database`.
+- **Rationale:** `pg` offers the most predictable AWS RDS Proxy / PgBouncer transaction-pooling behavior, explicit pool bounds for ECS Fargate tasks, and battle-tested Drizzle adapter support.
+- **Note on upstream deprecation:** `drizzle-kit@0.31.11` pulls in transitive deprecated packages `@esbuild-kit/core-utils@3.3.2` and `@esbuild-kit/esm-loader@2.6.5` (no direct deprecation in our own dependencies). Re-evaluate when a newer `drizzle-kit` removes `@esbuild-kit/*`.
+
+### D-019: Separate least-privilege migrator and runtime PostgreSQL roles
+
+- **Decision:** Run migrations solely as `supervista_migrator` (owns protected tables, `DATABASE_MIGRATION_URL`) and run API/Worker solely as `supervista_app` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOINHERIT`, `NOBYPASSRLS`, non-owner, `DATABASE_URL`).
+- **Rationale:** Guarantees PostgreSQL RLS cannot be accidentally bypassed by normal application credentials (`ENABLE` + `FORCE ROW LEVEL SECURITY`).
+
+### D-020: Use `rls_demo_*` tables in Sprint 2
+
+- **Decision:** Implement `rls_demo_organizations`, `rls_demo_schools`, and `rls_demo_records` in Sprint 2 (`LLD v1.0` Section 16) with composite FKs and explicit per-command RLS policies, deferring production tenancy tables (`organizations`, `schools`, `branches`) to Sprint 4.
+- **Rationale:** Validates the complete migration, role/grant, transaction-local context, and pool-isolation pipeline without prematurely locking in Sprint 4 domain fields.
+
+### D-021: Pin PostgreSQL `17-alpine` for local Docker Compose and CI
+
+- **Decision:** Use `postgres:17-alpine` for both `docker-compose.yml` and GitHub Actions `db-integration` service container.
+- **Rationale:** Matches conservative AWS RDS PostgreSQL parity while keeping local/CI containers lightweight and reproducible.
+
 ---
 
 ## 3. Open Architecture Decisions (Tracked from LLD v1.0 Section 18)
