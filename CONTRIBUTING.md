@@ -19,7 +19,7 @@ pnpm install --frozen-lockfile
 
 ## Working Rules
 
-1. Follow the approved sprint roadmap in `docs/implementation/SPRINT_STATUS.md`. Do not start features from future sprints until the current sprint passes all acceptance criteria.
+1. Follow the [Development Strategy](docs/implementation/DEVELOPMENT_STRATEGY.md) (API-first, contract-driven, 5-phase workflow) and the approved sprint roadmap in `docs/implementation/SPRINT_STATUS.md`. Do not start features from future sprints until the current sprint passes all acceptance criteria.
 2. Never change confirmed technology decisions without an approved Architecture Decision Record (ADR) under `docs/decisions/` and an entry in `docs/implementation/DECISIONS.md`.
 3. Never commit secrets, real credentials, `.env` files, or student/personal data.
 4. Keep changes minimal, reviewable, and covered by meaningful tests.

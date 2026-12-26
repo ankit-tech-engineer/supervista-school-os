@@ -21,6 +21,8 @@
     "db:generate": "pnpm --filter @supervista/database db:generate",
     "db:migrate": "pnpm --filter @supervista/database db:migrate",
     "db:test:integration": "pnpm --filter @supervista/database test:integration",
+    "contracts:openapi": "pnpm --filter @supervista/contracts build && pnpm --filter @supervista/contracts openapi:generate",
+    "contracts:openapi:check": "pnpm --filter @supervista/contracts build && pnpm --filter @supervista/contracts openapi:check",
     "clean": "turbo run clean && node ./scripts/clean-root.mjs"
   },
   "devDependencies": {

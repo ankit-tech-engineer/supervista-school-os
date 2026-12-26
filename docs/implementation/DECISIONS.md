@@ -138,6 +138,31 @@
 - **Decision:** Use `postgres:17-alpine` for both `docker-compose.yml` and GitHub Actions `db-integration` service container.
 - **Rationale:** Matches conservative AWS RDS PostgreSQL parity while keeping local/CI containers lightweight and reproducible.
 
+### D-022: API-first, contract-driven, parallel development strategy
+
+- **Decision:** Execute all features from Sprint 3 onward using the 5-phase workflow (`Phase A: Requirements & Approved Contract → Phase B: Parallel Backend/Frontend → Phase C: Integration → Phase D: QA → Phase E: Completion`) documented in `docs/implementation/DEVELOPMENT_STRATEGY.md`, using `packages/contracts` as the single source of truth (never exposing Drizzle models directly).
+- **Rationale:** Enables safe parallel backend and frontend delivery without integration drift or weakening security-critical backend authorization gates.
+
+### D-023: Zod v4 native OpenAPI 3.0 generation (`z.toJSONSchema`)
+
+- **Decision:** Generate `docs/api/openapi.json` directly from `@supervista/contracts` using Zod v4's built-in `z.toJSONSchema(schema, { target: 'openapi-3.0' })` and enforce drift checks in CI via `pnpm contracts:openapi:check`.
+- **Rationale:** Eliminates extra third-party OpenAPI translation dependencies while keeping wire schemas, runtime validation, and API documentation locked together.
+
+### D-024: `@node-rs/argon2` (`2.2.2`) and `jose` (`6.3.1`, `HS256`) in `@supervista/auth`
+
+- **Decision:** Use `@node-rs/argon2` with OWASP minimum Argon2id settings (`19 MiB`, `t=2`, `p=1`) and `jose` with strict `HS256` algorithm allowlist (`>=32`-byte secret, `issuer`, `audience`, `exp`).
+- **Rationale:** Prebuilt native binaries avoid `node-gyp` issues across Windows/Linux Alpine, and `HS256` fits the single modular-monolith trust boundary cleanly (revisit asymmetric `EdDSA` if services are extracted later).
+
+### D-025: Dual refresh-token transport with Origin CSRF baseline
+
+- **Decision:** Issue rotating 256-bit opaque refresh tokens (SHA-256 hashed at rest, family reuse revocation) via both `HttpOnly; SameSite=Lax; Path=/api/v1/auth` cookie (web) and JSON body `refreshToken` (mobile). Enforce `Origin` allowlist checks whenever cookie transport is used.
+- **Rationale:** Supports both web browsers and React Native mobile clients cleanly from a single API contract.
+
+### D-026: Global identity-plane tables separated from future platform identities
+
+- **Decision:** Keep `users`, `user_profiles`, `user_credentials`, `refresh_sessions`, and `otp_challenges` global (not `organization_id`-scoped) with least-privilege `supervista_app` grants and zero hash exposure, while deferring `platform_users` to separate tables in Sprint 5.
+- **Rationale:** A single user identity may belong to multiple schools/organizations (Sprint 4 memberships), while platform and school identities retain separate trust boundaries.
+
 ---
 
 ## 3. Open Architecture Decisions (Tracked from LLD v1.0 Section 18)

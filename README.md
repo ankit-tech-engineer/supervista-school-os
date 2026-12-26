@@ -9,8 +9,9 @@ Multi-tenant school management SaaS by **SuperVista Pvt. Ltd.** This repository 
 - **Orchestration:** pnpm workspaces + Turborepo (`turbo.json`).
 - **API (`@supervista/api`):** Express 5 + TypeScript runtime with Zod env validation, `pino` JSON logging with redaction, `x-request-id` correlation IDs, `helmet` + allowlist CORS, centralized error envelope, `/api/v1/health/live` & `/api/v1/health/ready`, and graceful shutdown.
 - **Worker (`@supervista/worker`):** Standalone worker runtime shell with Zod env validation, `pino` JSON logging with redaction, heartbeat lifecycle, pluggable health checks, and bounded graceful shutdown.
-- **Database (`@supervista/database`):** PostgreSQL 17 + Drizzle ORM + `pg` (`node-postgres`), SQL-first migrations, least-privilege roles (`supervista_migrator` vs `supervista_app` `NOBYPASSRLS`), transaction-local RLS (`withTenantTransaction`), and mandatory cross-tenant isolation tests.
-- **Contracts (`@supervista/contracts`):** Shared Zod schemas (`ApiErrorEnvelopeSchema`, `LivenessResponseSchema`, `ReadinessResponseSchema`).
+- **Database (`@supervista/database`):** PostgreSQL 17 + Drizzle ORM + `pg` (`node-postgres`), SQL-first migrations, least-privilege roles (`supervista_migrator` vs `supervista_app` `NOBYPASSRLS`), transaction-local RLS (`withTenantTransaction`), identity tables, and mandatory cross-tenant isolation tests.
+- **Auth (`@supervista/auth`):** Argon2id password hashing (`@node-rs/argon2`), `HS256` JWTs (`jose`), opaque refresh tokens (SHA-256 hashed), and HMAC-SHA256 OTP primitives.
+- **Contracts (`@supervista/contracts`):** Shared Zod v4 schemas (`ApiErrorEnvelopeSchema`, health & auth DTOs) + native OpenAPI 3.0.3 generation (`docs/api/openapi.json`).
 - **TypeScript & Quality:** Strict mode (`src/` + `test/`), ESLint flat config, Prettier, Vitest + Supertest.
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) runs frozen install → format check → lint → typecheck → test → build.
 
@@ -70,6 +71,7 @@ curl http://localhost:3000/api/v1/health/ready
 
 - `apps/api`: Express 5 HTTP API runtime.
 - `apps/worker`: Worker runtime shell (RabbitMQ consumers added in later sprints).
+- `packages/auth`: Argon2id, JWT (`jose`), opaque refresh token, and OTP primitives.
 - `packages/database`: Drizzle ORM schema, SQL-first migrations, tenant context & RLS helpers.
 - `packages/contracts`: Shared Zod transport/error/health schemas and types.
 - `packages/test-utils`: Shared test helpers.
@@ -77,6 +79,9 @@ curl http://localhost:3000/api/v1/health/ready
 
 ## Documentation
 
+- [Auth & Identity API Contract](docs/api/AUTH_AND_IDENTITY.md)
+- [OpenAPI 3.0 Specification](docs/api/openapi.json)
+- [Development Strategy (API-First, Parallel)](docs/implementation/DEVELOPMENT_STRATEGY.md)
 - [Database, RLS & Migrations Guide](docs/database/RLS_AND_MIGRATIONS.md)
 - [Health Probes & Error Envelope](docs/api/HEALTH_AND_ERRORS.md)
 - [Repository Audit (Sprint 0)](docs/implementation/REPOSITORY_AUDIT.md)

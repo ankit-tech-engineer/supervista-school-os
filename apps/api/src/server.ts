@@ -1,8 +1,23 @@
+import {
+  closeDbPool,
+  createDatabaseReadinessCheck,
+  createDbPool,
+  createRuntimeDb,
+  parseRuntimeDbEnv,
+} from '@supervista/database';
 import { createApp } from './app.js';
 import { API_SERVICE_NAME } from './config/constants.js';
-import { parseApiEnv } from './config/env.js';
+import { parseApiEnv, parseAuthEnv } from './config/env.js';
+import { createIdentityController } from './modules/identity/identity.controller.js';
+import { createNoopDevOtpProvider } from './modules/identity/identity.otp-provider.js';
+import { createDrizzleIdentityRepository } from './modules/identity/identity.repository.js';
+import { createIdentityRouter } from './modules/identity/identity.routes.js';
+import { createIdentityService } from './modules/identity/identity.service.js';
+import { ReadinessRegistry } from './platform/http/readiness.js';
 import { createShutdownController } from './platform/http/shutdown.js';
 import { createLogger } from './platform/logging/logger.js';
+import { InMemoryRateLimiter } from './platform/middleware/rate-limit.js';
+import { createRequireAuthMiddleware } from './platform/middleware/require-auth.js';
 
 function startServer(): void {
   const env = parseApiEnv();
@@ -12,7 +27,48 @@ function startServer(): void {
     service: API_SERVICE_NAME,
   });
 
-  const { app, readinessRegistry } = createApp({ env, logger });
+  const readinessRegistry = new ReadinessRegistry();
+  let onShutdown: (() => Promise<void>) | undefined;
+  let configureRoutes: Parameters<typeof createApp>[0]['configureRoutes'];
+
+  // Opt-in database and identity module wiring when DATABASE_URL is configured.
+  if (process.env['DATABASE_URL'] !== undefined && process.env['DATABASE_URL'].trim().length > 0) {
+    const dbConfig = parseRuntimeDbEnv(process.env);
+    const authEnv = parseAuthEnv(process.env, env.nodeEnv);
+    const pool = createDbPool(dbConfig);
+    const db = createRuntimeDb(pool);
+
+    readinessRegistry.register(createDatabaseReadinessCheck(pool));
+    onShutdown = () => closeDbPool(pool);
+
+    const repository = createDrizzleIdentityRepository(db);
+    const otpProvider = createNoopDevOtpProvider({ nodeEnv: env.nodeEnv, logger });
+    const service = createIdentityService({ repository, otpProvider, authEnv, logger });
+    const controller = createIdentityController({
+      service,
+      cookieSecure: authEnv.cookieSecure,
+      corsOrigins: env.corsOrigins,
+    });
+    const requireAuth = createRequireAuthMiddleware({
+      secret: authEnv.jwtSecret,
+      issuer: authEnv.jwtIssuer,
+      audience: authEnv.jwtAudience,
+    });
+    const rateLimiter = new InMemoryRateLimiter();
+
+    configureRoutes = (apiRouter) => {
+      apiRouter.use('/auth', createIdentityRouter({ controller, requireAuth, rateLimiter }));
+    };
+
+    logger.info('api_database_and_identity_enabled');
+  }
+
+  const { app } = createApp({
+    env,
+    logger,
+    readinessRegistry,
+    ...(configureRoutes !== undefined ? { configureRoutes } : {}),
+  });
 
   const server = app.listen(env.port, env.host, () => {
     logger.info(
@@ -35,6 +91,7 @@ function startServer(): void {
     readinessRegistry,
     logger,
     timeoutMs: env.shutdownTimeoutMs,
+    ...(onShutdown !== undefined ? { onShutdown } : {}),
   });
 
   const handleSignal = (signal: NodeJS.Signals): void => {

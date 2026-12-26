@@ -15,6 +15,20 @@
       "when": 1798196072003,
       "tag": "0001_rls_and_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798304683221,
+      "tag": "0002_smart_frank_castle",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798304685142,
+      "tag": "0003_identity_grants",
+      "breakpoints": true
     }
   ]
 }

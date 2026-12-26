@@ -13,3 +13,11 @@ export const RLS_DEMO_TABLES = [
   'rls_demo_schools',
   'rls_demo_records',
 ] as const;
+
+export const IDENTITY_TABLES = [
+  'users',
+  'user_profiles',
+  'user_credentials',
+  'refresh_sessions',
+  'otp_challenges',
+] as const;
